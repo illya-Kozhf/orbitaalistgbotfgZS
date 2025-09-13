@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Мини-EP Telegram</title>
+<style>
+/* --- стили как у тебя --- */
+body, html { margin:0; padding:0; height:100%; width:100%; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background:linear-gradient(135deg, #000010, #001a33, #000010, #0a0033);
+    background-size:400% 400%; animation:cosmicFlow 20s ease infinite; color:white; overflow:hidden; }
+@keyframes cosmicFlow { 0%{background-position:0% 50%;} 50%{background-position:100% 50%;} 100%{background-position:0% 50%;} }
+body { display:flex; flex-direction:column; }
+header { width:100%; background:transparent; padding:10px 0; flex-shrink:0; position:relative; z-index:10; }
+.balance-box { position:absolute; top:10px; right:15px; background:rgba(0,0,0,0.6); color:#00f6ff; border:1px solid #00f6ff;
+    border-radius:20px; padding:5px 10px; display:flex; align-items:center; gap:5px; font-size:0.9rem; box-shadow:0 0 10px #00f6ff; }
+.balance-box img { width:18px; height:18px; }
+.balance-box button { background:#00f6ff; border:none; color:black; font-size:1rem; border-radius:50%; width:22px; height:22px;
+    cursor:pointer; line-height:0; font-weight:bold; }
+.balance-box button:hover { background:#00a2ff; color:white; }
+main { flex:1; position:relative; width:100%; }
+.page { position:absolute; top:0; left:0; width:100%; height:calc(100% - 60px); display:none; flex-direction:column;
+    align-items:center; justify-content:flex-start; padding:1rem; box-sizing:border-box; text-align:center; overflow-y:auto; }
+.page.active { display:flex; }
+.content { width:100%; display:flex; flex-direction:column; align-items:center; }
+.profile-card { background:rgba(0,0,0,0.7); width:90%; max-width:500px; border-radius:20px; box-shadow:0 0 15px #00f6ff;
+    padding:30px 20px; display:flex; flex-direction:column; align-items:center; margin-bottom:20px; }
+.profile-card img { border-radius:50%; width:150px; height:150px; object-fit:cover; margin-bottom:15px;
+    border:5px solid #00f6ff; box-shadow:0 0 20px #00f6ff; }
+.profile-card .name { font-size:1.6rem; font-weight:bold; margin-bottom:5px; color:#00f6ff; }
+.profile-card .username { font-size:1.2rem; color:#ccc; margin-bottom:15px; }
+.inventory { width:90%; max-width:500px; min-height:200px; background:rgba(0,0,0,0.6); border-radius:15px;
+    box-shadow:0 0 12px #00f6ff; padding:15px; display:grid; grid-template-columns:repeat(auto-fill,100px);
+    justify-content:center; gap:10px; }
+.inventory .gift-card { background-color:rgba(0,255,255,0.1); border:1px solid #00f6ff; border-radius:10px; padding:10px;
+    display:flex; flex-direction:column; align-items:center; justify-content:space-between; text-align:center;
+    box-shadow:0 0 10px #00f6ff; }
+.inventory .gift-card img { width:50px; height:50px; margin-bottom:5px; }
+.inventory .gift-card button { margin-top:3px; background-color:#00f6ff; color:black; border:none; padding:5px; font-size:0.8rem;
+    border-radius:5px; cursor:pointer; }
+.inventory .gift-card button:hover { background-color:#00a2ff; color:white; }
+.game p, .cases p { font-size:1rem; margin:0.5rem 0; }
+.bottom-menu { height:60px; width:100%; display:flex; justify-content:space-around; align-items:center;
+    background:rgba(0,0,0,0.7); border-top:1px solid #00f6ff; flex-shrink:0; box-shadow:0 -2px 12px #00f6ff; }
+.bottom-menu button { background:transparent; border:1px solid #00f6ff; padding:0.5rem 1rem; font-size:1rem; border-radius:0.5rem;
+    color:#00f6ff; cursor:pointer; text-shadow:0 0 8px #00f6ff; }
+.bottom-menu button:hover { background-color:#00f6ff; color:black; }
+button.case-btn { margin-top:1rem; background-color:#00f6ff; color:black; width:70%; max-width:250px; padding:0.5rem 0;
+    font-size:1rem; border-radius:10px; box-shadow:0 0 10px #00f6ff; }
+button.case-btn:hover { background-color:#00a2ff; color:white; }
+</style>
+</head>
+<body>
+<header>
+    <div class="balance-box">
+        <img src="https://cryptologos.cc/logos/toncoin-ton-logo.png" alt="TON">
+        <span id="tonBalance">0</span>
+        <button onclick="connectWallet()">+</button>
+    </div>
+</header>
+<main>
+    <!-- Профиль -->
+    <div class="page profile-page active" id="profilePage">
+        <div class="content">
+            <div class="profile-card">
+                <img id="userPhoto" src="" alt="Фото">
+                <div class="name" id="userName">Игрок</div>
+                <div class="username" id="userUsername">@telegram_user</div>
+            </div>
+            <div class="inventory" id="inventory">
+                <p id="emptyInventory" style="color:#999;">Инвентарь пуст</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Играть -->
+    <div class="page game-page" id="gamePage">
+        <div class="content game">
+            <p>Игра пока не готова!</p>
+        </div>
+    </div>
+
+    <!-- Кейсы -->
+    <div class="page cases-page" id="casesPage">
+        <div class="content cases">
+            <p>Кейсы пока пусты!</p>
+            <button class="case-btn" onclick="openCase()">Открыть кейс</button>
+        </div>
+    </div>
+</main>
+
+<div class="bottom-menu">
+    <button onclick="showPage('profilePage')">Профиль</button>
+    <button onclick="showPage('gamePage')">Играть</button>
+    <button onclick="showPage('casesPage')">Кейсы</button>
+</div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/@tonconnect/sdk/dist/tonconnect-sdk.min.js"></script>
+<script>
+function showPage(pageId){
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+}
+
+let userData = JSON.parse(localStorage.getItem('tgUserData')) || { gifts: [], tonBalance: 0 };
+const userName = document.getElementById('userName');
+const userUsername = document.getElementById('userUsername');
+const userPhoto = document.getElementById('userPhoto');
+const inventory = document.getElementById('inventory');
+const emptyInventory = document.getElementById('emptyInventory');
+const tonBalance = document.getElementById('tonBalance');
+
+function updateProfile(){
+    const tg = window.Telegram.WebApp;
+    const user = tg.initDataUnsafe?.user;
+
+    if(user){
+        userName.textContent = user.first_name + (user.last_name ? " " + user.last_name : "");
+        userUsername.textContent = user.username ? "@" + user.username : "Без username";
+        userPhoto.src = user.photo_url || "https://via.placeholder.com/150";
+    } else {
+        userName.textContent = "Игрок";
+        userUsername.textContent = "@telegram_user";
+        userPhoto.src = "https://via.placeholder.com/150";
+    }
+
+    tonBalance.textContent = userData.tonBalance;
+    renderInventory();
+}
+
+function renderInventory(){
+    inventory.innerHTML = '';
+    const gifts = userData.gifts;
+    if(gifts.length === 0){
+        inventory.appendChild(emptyInventory);
+    } else {
+        gifts.forEach((gift, index)=>{
+            const card = document.createElement('div');
+            card.className = 'gift-card';
+            card.innerHTML = `
+                <img src="${gift.img || 'https://img.icons8.com/emoji/48/000000/gift-emoji.png'}"/>
+                <div>${gift.name || 'Подарок'}</div>
+                <button onclick="sellGift(${index})">Продать</button>
+                <button onclick="withdrawGift(${index})">Вывести</button>
+            `;
+            inventory.appendChild(card);
+        });
+    }
+}
+
+function openCase(){
+    const newGift = { name:'Подарок', img:'https://img.icons8.com/emoji/48/000000/gift-emoji.png' };
+    userData.gifts.push(newGift);
+    localStorage.setItem('tgUserData', JSON.stringify(userData));
+    updateProfile();
+    alert("Вы получили подарок!");
+}
+
+function sellGift(index){
+    userData.gifts.splice(index,1);
+    localStorage.setItem('tgUserData', JSON.stringify(userData));
+    updateProfile();
+    alert("Подарок продан!");
+}
+
+function withdrawGift(index){
+    const gift = userData.gifts[index];
+    const tg = window.Telegram.WebApp;
+    const user = tg.initDataUnsafe?.user || {};
+
+    // Отправляем данные в бота
+    tg.sendData(JSON.stringify({
+        action: "withdraw",
+        gift: gift?.name || "Подарок",
+        user: {
+            id: user.id,
+            username: user.username,
+            name: user.first_name + (user.last_name ? " " + user.last_name : "")
+        }
+    }));
+
+    // Удаляем подарок локально
+    userData.gifts.splice(index,1);
+    localStorage.setItem('tgUserData', JSON.stringify(userData));
+    updateProfile();
+    alert("Запрос на вывод отправлен админу!");
+}
+
+// TON Connect
+const connector = new window.TonConnectSDK.TonConnect({manifestUrl: "https://ton-connect.github.io/demo-dapp/tonconnect-manifest.json"});
+
+async function connectWallet(){
+    try {
+        const wallet = await connector.connectWallet();
+        alert("Кошелёк подключен: " + wallet.account.address);
+        userData.tonBalance += 10; // тестовое начисление
+        localStorage.setItem('tgUserData', JSON.stringify(userData));
+        updateProfile();
+    } catch(e){
+        console.log("TonConnect error", e);
+        const amount = prompt("Введите сумму TON для теста:");
+        if(amount && !isNaN(amount)){
+            userData.tonBalance += parseInt(amount);
+            localStorage.setItem('tgUserData', JSON.stringify(userData));
+            updateProfile();
+        }
+    }
+}
+
+updateProfile();
+</script>
+</body>
+</html>
